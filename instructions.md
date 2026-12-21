@@ -43,4 +43,5 @@ Chaptarr contacts your indexers and Chaptarr's metadata server itself, so they s
 - **Giving, changing, renaming or removing access restarts Chaptarr**, which takes a few seconds.
 - **If a volume is offline** — an unplugged drive, a network share that is down — Chaptarr keeps running, and the **Shared Volumes** health check names what is missing.
 - **Renaming a volume moves its folder** from `/mnt/volumes/<old name>` to `/mnt/volumes/<new name>`, and Chaptarr does not follow it. Add the root folders again at the new path, point the affected authors at it (choose **No** if Chaptarr offers to move files), then remove the old root folders.
+- **Chaptarr shows a "mounted read-only" error** under **System → Status** even with read/write access. With read/write access it is a false alarm; read-only access really does prevent writes.
 - **Back the volume up separately.** A backup of Chaptarr does not include the files on a shared volume; select the volume itself when you create a StartOS backup.

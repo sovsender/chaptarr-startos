@@ -101,13 +101,10 @@ Two models.
 | `Port`                   | `8789`                |
 | `UrlBase`                | empty                 |
 | `LaunchBrowser`          | `False`               |
-| `Branch`                 | `main`                |
 
 **Writing these before Chaptarr's first boot closes the first-run UI.** Out of the box Chaptarr starts with authentication method `None`. With Forms authentication and no user yet, every request goes to a login page nobody can pass until `reconcile` creates the user, and Chaptarr does not start at all until Set Admin Password has run.
 
 **`AuthenticationRequired=Enabled` is forced because every proxied request comes from a private address.** Chaptarr's "disabled for local addresses" option would otherwise open the UI to anyone who can reach the interface. `AllowedHosts` is left empty, which Chaptarr treats as any host; it does not warn about that while authentication is on. Chaptarr trusts `X-Forwarded-*` headers from private ranges on its own, which covers the StartOS proxy.
-
-**`Branch=main` limits update notices to stable releases.** The image reports `develop` by default, so System → Updates would otherwise announce pre-releases this package does not ship.
 
 Everything else in `config.xml`, and every setting in the UI, is yours. Regenerating the API key in the UI does not stick: the next start restores the stored one.
 
@@ -196,7 +193,9 @@ The book files live on shared volumes and are backed up with them, not with this
 5. **No Prowlarr integration.** Indexers are added in Chaptarr itself. Prowlarr's Readarr-type sync currently fails against Chaptarr upstream.
 6. **The `qBittorrent (StartOS)` and `NZBGet (StartOS)` clients' name, enabled state, host, port, SSL, username and password, and qBittorrent's API key, are reset on every start.** Other settings, including categories, remain user-owned.
 7. **SQLite only.** Chaptarr's optional PostgreSQL backend is not offered.
-8. **Chaptarr is beta upstream.** Its own README says so; keep its recycling bin on.
+8. **Chaptarr reports shared volumes as read-only.** **System → Status** shows "Mount containing an author path is mounted read-only" even with a read/write grant: it reads the read-only placeholder underneath the shared-volume mount. A read/write grant is writable as uid 1000; a read-only grant really does prevent writes.
+9. **System → Updates announces upstream releases, pre-releases included.** The image reports branch `develop`, the only branch this Chaptarr release accepts, and its updater has nothing to install; the service is updated through StartOS.
+10. **Chaptarr is beta upstream.** Its own README says so; keep its recycling bin on.
 
 ---
 
