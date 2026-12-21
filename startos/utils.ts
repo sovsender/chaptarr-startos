@@ -1,0 +1,122 @@
+import { T } from '@start9labs/start-sdk'
+import {
+  ArrApi,
+  downloadClientAddressFields,
+  reconcileArrDownloadClient,
+} from 'nzbget-startos/startos/utils'
+import { storeJson } from './fileModels/store.json'
+
+export const uiPort = 8789
+export const uiHostId = 'ui'
+export const adminUsername = 'admin'
+// The category Chaptarr files its downloads under in each download client.
+export const downloadCategory = 'chaptarr'
+export const qbittorrentMountpoint = '/mnt/qbittorrent'
+export const nzbgetMountpoint = '/mnt/nzbget'
+// Must match qBittorrent's and NZBGet's shared-volume mount path.
+export const sharedVolumePath = (name: string) => `/mnt/volumes/${name}`
+
+export type SharedVolume = { id: string; name: string; mounted: boolean }
+
+const local = `http://127.0.0.1:${uiPort}`
+
+async function api<A>(
+  apiKey: string,
+  path: string,
+  method = 'GET',
+  body?: unknown,
+): Promise<A> {
+  const res = await fetch(`${local}/api/v1${path}`, {
+    method,
+    headers: { 'X-Api-Key': apiKey, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  const text = await res.text()
+  if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text}`)
+  return JSON.parse(text || 'null')
+}
+
+async function canLogIn(password: string) {
+  const res = await fetch(`${local}/login`, {
+    method: 'POST',
+    body: new URLSearchParams({ username: adminUsername, password }),
+    redirect: 'manual',
+  })
+  return (
+    res.status === 302 && !res.headers.get('location')?.includes('loginFailed')
+  )
+}
+
+export async function reconcile(
+  effects: T.Effects,
+  apiKey: string,
+  adminPassword: string | null,
+  qbittorrent: {
+    connected: boolean
+    apiKey: string | null
+    address: string | null
+  },
+  nzbget: {
+    connected: boolean
+    credentials: { username: string; password: string } | null
+    address: string | null
+  },
+) {
+  if (adminPassword && !(await canLogIn(adminPassword))) {
+    const host = await api<object>(apiKey, '/config/host')
+    await api(apiKey, '/config/host', 'PUT', {
+      ...host,
+      authenticationMethod: 'forms',
+      authenticationRequired: 'enabled',
+      username: adminUsername,
+      password: adminPassword,
+      passwordConfirmation: adminPassword,
+    })
+  }
+  const request: ArrApi = (path, method, body) =>
+    api(apiKey, path, method, body)
+  const store = await storeJson.read().once()
+  const qbittorrentClientId = await reconcileArrDownloadClient(request, {
+    storedId: store?.qbittorrentClientId ?? null,
+    name: 'qBittorrent (StartOS)',
+    implementation: 'QBittorrent',
+    connected: qbittorrent.connected,
+    values:
+      qbittorrent.address && qbittorrent.apiKey
+        ? {
+            ...downloadClientAddressFields(qbittorrent.address),
+            apiKey: qbittorrent.apiKey,
+            username: '',
+            password: '',
+          }
+        : null,
+    defaults: {
+      audiobookCategory: downloadCategory,
+      ebookCategory: downloadCategory,
+    },
+  })
+  const nzbgetClientId = await reconcileArrDownloadClient(request, {
+    storedId: store?.nzbgetClientId ?? null,
+    name: 'NZBGet (StartOS)',
+    implementation: 'Nzbget',
+    connected: nzbget.connected,
+    values:
+      nzbget.address && nzbget.credentials
+        ? {
+            ...downloadClientAddressFields(nzbget.address),
+            username: nzbget.credentials.username,
+            password: nzbget.credentials.password,
+          }
+        : null,
+    // NZBGet rejects a category it has not defined; instructions.md says how to add it.
+    defaults: {
+      audiobookCategory: downloadCategory,
+      ebookCategory: downloadCategory,
+    },
+  })
+  if (
+    qbittorrentClientId !== (store?.qbittorrentClientId ?? null) ||
+    nzbgetClientId !== (store?.nzbgetClientId ?? null)
+  )
+    await storeJson.merge(effects, { qbittorrentClientId, nzbgetClientId })
+}

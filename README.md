@@ -48,7 +48,7 @@ Upstream's own Docker Hub image, run unmodified through its entrypoint.
 | -------------- | --------------------------------------------- |
 | `chaptarr-sub` | The `primary` daemon — the one to `attach` to |
 
-The entrypoint starts as root, creates user `abc` with uid/gid 1000, fixes the owner of `/config` and the files Chaptarr creates at its top level, then drops to that user with `gosu`. ffmpeg, ffprobe and m4b-tool ship in the image. In-app updates are disabled (`UpdateMechanism=Docker`); Chaptarr is updated by updating the package.
+The entrypoint starts as root, creates user `abc` with uid/gid 1000, fixes the owner of `/config` itself and of Chaptarr's databases, `logs/`, `MediaCover/` and `Backups/`, then drops to that user with `gosu`. It does not touch `config.xml`, which the package writes as root on every start, so the `chown` oneshot hands it to uid 1000 before `primary` starts; without it Chaptarr exits with "does not have access to config file". ffmpeg, ffprobe and m4b-tool ship in the image. Chaptarr is updated by updating the package. Its own updater reports `builtIn`, and resets an `UpdateMechanism` set in `config.xml` back to that on every start, because the image declares nothing else; it has nothing to install, since upstream publishes no update packages and lists every release as not installable.
 
 The `reconcile` oneshot runs in the package's JavaScript context once `primary` is ready, on every start, against Chaptarr's API on `127.0.0.1:8789` with the stored API key:
 
@@ -101,7 +101,6 @@ Two models.
 | `Port`                   | `8789`                |
 | `UrlBase`                | empty                 |
 | `LaunchBrowser`          | `False`               |
-| `UpdateMechanism`        | `Docker`              |
 
 **Writing these before Chaptarr's first boot closes the first-run UI.** Out of the box Chaptarr starts with authentication method `None`. With Forms authentication and no user yet, every request goes to a login page nobody can pass until `reconcile` creates the user, and Chaptarr does not start at all until Set Admin Password has run.
 
@@ -194,7 +193,9 @@ The book files live on shared volumes and are backed up with them, not with this
 5. **No Prowlarr integration.** Indexers are added in Chaptarr itself. Prowlarr's Readarr-type sync currently fails against Chaptarr upstream.
 6. **The `qBittorrent (StartOS)` and `NZBGet (StartOS)` clients' name, enabled state, host, port, SSL, username and password, and qBittorrent's API key, are reset on every start.** Other settings, including categories, remain user-owned.
 7. **SQLite only.** Chaptarr's optional PostgreSQL backend is not offered.
-8. **Chaptarr is beta upstream.** Its own README says so; keep its recycling bin on.
+8. **Chaptarr reports shared volumes as read-only.** **System → Status** shows "Mount containing an author path is mounted read-only" even with a read/write grant: it reads the read-only placeholder underneath the shared-volume mount. A read/write grant is writable as uid 1000; a read-only grant really does prevent writes.
+9. **System → Updates announces upstream releases, pre-releases included.** The image reports branch `develop`, the only branch this Chaptarr release accepts, and its updater has nothing to install; the service is updated through StartOS.
+10. **Chaptarr is beta upstream.** Its own README says so; keep its recycling bin on.
 
 ---
 
@@ -223,7 +224,7 @@ actions: [set-admin-password, connect-qbittorrent, connect-nzbget]
 tasks:
   - { action: set-admin-password, severity: critical }
 health_checks: [primary, shared-volumes]
-oneshots: [reconcile]
+oneshots: [chown, reconcile]
 api_key: 'store.json apiKey (startos volume); enforced into config.xml ApiKey on every start'
 api: '/api/v1, X-Api-Key header'
 ```
