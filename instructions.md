@@ -32,7 +32,7 @@
 - **Connect NZBGet** / **Disconnect NZBGet** does the same for `NZBGet (StartOS)`. Its login follows NZBGet automatically, including after an admin-password reset.
 - Downloads are filed under the `chaptarr` category in both clients. If you change it in Chaptarr, change it in the download client too.
 - Chaptarr's login is managed by StartOS: changing the username or authentication method in Chaptarr's settings is undone on the next restart. Use **Reset Admin Password** instead.
-- Chaptarr's own in-app updates are turned off. Update the service in StartOS instead.
+- Update Chaptarr by updating the service in StartOS. Chaptarr's own **System → Updates** page can show a newer release before the service update arrives; it cannot install it.
 - Chaptarr needs internet access to look up authors and books.
 
 Chaptarr contacts your indexers and Chaptarr's metadata server itself, so they see your server's address. If you publish Chaptarr through a tunnel to keep your home IP private, send its outbound traffic through that tunnel too. If you use a tunnel for another reason, there is nothing to change.

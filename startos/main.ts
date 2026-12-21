@@ -45,7 +45,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
       Port: String(uiPort),
       UrlBase: '',
       LaunchBrowser: 'False',
-      UpdateMechanism: 'Docker',
+      // Pins update notices to stable releases, the ones this package ships.
+      Branch: 'main',
     },
   })
 

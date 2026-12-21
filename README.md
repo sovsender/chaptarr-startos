@@ -48,7 +48,7 @@ Upstream's own Docker Hub image, run unmodified through its entrypoint.
 | -------------- | --------------------------------------------- |
 | `chaptarr-sub` | The `primary` daemon — the one to `attach` to |
 
-The entrypoint starts as root, creates user `abc` with uid/gid 1000, fixes the owner of `/config` itself and of Chaptarr's databases, `logs/`, `MediaCover/` and `Backups/`, then drops to that user with `gosu`. It does not touch `config.xml`, which the package writes as root on every start, so the `chown` oneshot hands it to uid 1000 before `primary` starts; without it Chaptarr exits with "does not have access to config file". ffmpeg, ffprobe and m4b-tool ship in the image. In-app updates are disabled (`UpdateMechanism=Docker`); Chaptarr is updated by updating the package.
+The entrypoint starts as root, creates user `abc` with uid/gid 1000, fixes the owner of `/config` itself and of Chaptarr's databases, `logs/`, `MediaCover/` and `Backups/`, then drops to that user with `gosu`. It does not touch `config.xml`, which the package writes as root on every start, so the `chown` oneshot hands it to uid 1000 before `primary` starts; without it Chaptarr exits with "does not have access to config file". ffmpeg, ffprobe and m4b-tool ship in the image. Chaptarr is updated by updating the package. Its own updater reports `builtIn`, and resets an `UpdateMechanism` set in `config.xml` back to that on every start, because the image declares nothing else; it has nothing to install, since upstream publishes no update packages and lists every release as not installable.
 
 The `reconcile` oneshot runs in the package's JavaScript context once `primary` is ready, on every start, against Chaptarr's API on `127.0.0.1:8789` with the stored API key:
 
@@ -101,11 +101,13 @@ Two models.
 | `Port`                   | `8789`                |
 | `UrlBase`                | empty                 |
 | `LaunchBrowser`          | `False`               |
-| `UpdateMechanism`        | `Docker`              |
+| `Branch`                 | `main`                |
 
 **Writing these before Chaptarr's first boot closes the first-run UI.** Out of the box Chaptarr starts with authentication method `None`. With Forms authentication and no user yet, every request goes to a login page nobody can pass until `reconcile` creates the user, and Chaptarr does not start at all until Set Admin Password has run.
 
 **`AuthenticationRequired=Enabled` is forced because every proxied request comes from a private address.** Chaptarr's "disabled for local addresses" option would otherwise open the UI to anyone who can reach the interface. `AllowedHosts` is left empty, which Chaptarr treats as any host; it does not warn about that while authentication is on. Chaptarr trusts `X-Forwarded-*` headers from private ranges on its own, which covers the StartOS proxy.
+
+**`Branch=main` limits update notices to stable releases.** The image reports `develop` by default, so System → Updates would otherwise announce pre-releases this package does not ship.
 
 Everything else in `config.xml`, and every setting in the UI, is yours. Regenerating the API key in the UI does not stick: the next start restores the stored one.
 
