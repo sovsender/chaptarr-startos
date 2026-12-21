@@ -138,6 +138,12 @@ export const main = sdk.setupMain(async ({ effects }) => {
     : null
 
   return sdk.Daemons.of(effects)
+    .addOneshot('chown', {
+      subcontainer,
+      // The entrypoint re-owns only /config itself and Chaptarr's databases and folders.
+      exec: { command: ['chown', '1000:1000', '/config/config.xml'] },
+      requires: [],
+    })
     .addDaemon('primary', {
       subcontainer,
       exec: {
@@ -156,7 +162,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
             },
           ),
       },
-      requires: [],
+      requires: ['chown'],
     })
     .addOneshot('reconcile', {
       subcontainer: null,

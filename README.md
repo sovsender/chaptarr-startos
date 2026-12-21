@@ -48,7 +48,7 @@ Upstream's own Docker Hub image, run unmodified through its entrypoint.
 | -------------- | --------------------------------------------- |
 | `chaptarr-sub` | The `primary` daemon — the one to `attach` to |
 
-The entrypoint starts as root, creates user `abc` with uid/gid 1000, fixes the owner of `/config` and the files Chaptarr creates at its top level, then drops to that user with `gosu`. ffmpeg, ffprobe and m4b-tool ship in the image. In-app updates are disabled (`UpdateMechanism=Docker`); Chaptarr is updated by updating the package.
+The entrypoint starts as root, creates user `abc` with uid/gid 1000, fixes the owner of `/config` itself and of Chaptarr's databases, `logs/`, `MediaCover/` and `Backups/`, then drops to that user with `gosu`. It does not touch `config.xml`, which the package writes as root on every start, so the `chown` oneshot hands it to uid 1000 before `primary` starts; without it Chaptarr exits with "does not have access to config file". ffmpeg, ffprobe and m4b-tool ship in the image. In-app updates are disabled (`UpdateMechanism=Docker`); Chaptarr is updated by updating the package.
 
 The `reconcile` oneshot runs in the package's JavaScript context once `primary` is ready, on every start, against Chaptarr's API on `127.0.0.1:8789` with the stored API key:
 
@@ -223,7 +223,7 @@ actions: [set-admin-password, connect-qbittorrent, connect-nzbget]
 tasks:
   - { action: set-admin-password, severity: critical }
 health_checks: [primary, shared-volumes]
-oneshots: [reconcile]
+oneshots: [chown, reconcile]
 api_key: 'store.json apiKey (startos volume); enforced into config.xml ApiKey on every start'
 api: '/api/v1, X-Api-Key header'
 ```
