@@ -4,7 +4,7 @@ The application is upstream's own image `chaptarr/chaptarr` on Docker Hub, pinne
 
 ## Determining the upstream version
 
-The pin is `dockerTag` in `startos/manifest/index.ts`. The latest stable release, and the image tags:
+The image tag in `Dockerfile` must match the `upstream` submodule tag. The latest stable release, and the image tags:
 
 ```bash
 gh release list -R Chaptarr/chaptarr --exclude-pre-releases --limit 1
@@ -15,7 +15,19 @@ Bump only to a stable (non-pre-release) version, using its bare version tag (`X.
 
 ## Applying the bump
 
-Set `dockerTag` to `chaptarr/chaptarr:<X.Y.Z>` in `startos/manifest/index.ts`, and `version` to `<X.Y.Z>:0` in `startos/versions/current.ts`, with `releaseNotes` in all five locales.
+Update the final `FROM chaptarr/chaptarr:<X.Y.Z>` in `Dockerfile`. Check out the matching upstream tag and verify the patch.
+
+```bash
+git submodule update --init
+git -C upstream fetch --tags
+git -C upstream checkout vX.Y.Z
+git -C upstream apply --check ../patches/visible-mounts.patch
+git add upstream
+```
+
+Check the .NET SDK against upstream’s target framework. Retire the patch and custom assembly build when upstream selects the visible mount for stacked paths. Verify both read-only and writable grants with an author on a shared volume. Recheck the `/api/v1/indexer` and `/api/v1/notification` schemas against `startos/integrations.ts`.
+
+Set `version` to `<X.Y.Z>:0` in `startos/versions/current.ts`, with `releaseNotes` in all five locales.
 
 ## Releasing
 

@@ -1,0 +1,51 @@
+Retire when upstream resolves stacked Linux mounts using the visible mount.
+
+--- a/src/NzbDrone.Mono/Disk/ProcMountProvider.cs
++++ b/src/NzbDrone.Mono/Disk/ProcMountProvider.cs
+@@ -37,6 +37,29 @@
+         {
+             try
+             {
++                // A bind mount can cover a read-only placeholder at the same path.
++                // mountinfo identifies the covered parent regardless of line order.
++                const string mountInfo = "/proc/self/mountinfo";
++                if (File.Exists(mountInfo))
++                {
++                    try
++                    {
++                        var entries = File.ReadLines(mountInfo).Select(line => line.Split(' ')).ToList();
++                        var covered = entries.Select(e => (e[1], e[4])).ToHashSet();
++                        return entries.Where(e => !covered.Contains((e[0], e[4])))
++                                      .Select(e =>
++                                      {
++                                          var separator = Array.IndexOf(e, "-", 6);
++                                          return ParseMount(ExpandEscapes(e[separator + 2]), ExpandEscapes(e[4]), e[separator + 1], e[5]);
++                                      })
++                                      .OfType<IMount>().ToList();
++                    }
++                    catch (Exception ex)
++                    {
++                        _logger.Debug(ex, "Cannot read mountinfo, falling back to /proc/mounts");
++                    }
++                }
++
+                 if (File.Exists(PROC_MOUNTS_FILENAME))
+                 {
+                     var lines = File.ReadAllLines(PROC_MOUNTS_FILENAME);
+@@ -104,10 +127,12 @@
+                 return null;
+             }
+
+-            var name = split[0];
+-            var mount = split[1];
+-            var type = split[2];
+-            var options = ParseOptions(split[3]);
++            return ParseMount(split[0], split[1], split[2], split[3]);
++        }
++
++        private IMount ParseMount(string name, string mount, string type, string flags)
++        {
++            var options = ParseOptions(flags);
+
+             if (!mount.StartsWith("/"))
+             {

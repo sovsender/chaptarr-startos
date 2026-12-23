@@ -1,8 +1,63 @@
+import { serviceIntegrations } from 'audiobookshelf-startos/startos/actions/serviceIntegrations'
+import { i18n } from './i18n'
 import { storeJson } from './fileModels/store.json'
-import { nzbgetDescription, qbittorrentDescription } from './manifest/i18n'
+import {
+  prowlarrDescription,
+  audiobookshelfDescription,
+  nzbgetDescription,
+  qbittorrentDescription,
+} from './manifest/i18n'
 import { sdk } from './sdk'
 
 export const dependencies = sdk.Dependencies.of()
+  .addDependency(
+    sdk.Dependency.optional('prowlarr', {
+      description: prowlarrDescription,
+      metadata: {
+        title: 'Prowlarr',
+        icon: 'https://raw.githubusercontent.com/Start9Labs/prowlarr-startos/fe368cd1843c6b7e2b47ef0829341a9d9d45a596/icon.svg',
+      },
+      versionRange: '>=3.1.0.5799:4',
+      kind: 'running',
+      healthChecks: ['primary'],
+      enabled: async ({ effects }) =>
+        !!(await storeJson.read((s) => s.prowlarrConnected).const(effects)),
+    }),
+  )
+  .addDependency(
+    sdk.Dependency.optional('audiobookshelf', {
+      description: audiobookshelfDescription,
+      metadata: {
+        title: 'Audiobookshelf',
+        icon: 'https://raw.githubusercontent.com/Start9Labs/audiobookshelf-startos/8edf4693584e513a1054966afebf594aaa2d3939/icon.svg',
+      },
+      versionRange: '>=3.0.0:0',
+      kind: 'running',
+      healthChecks: ['primary', 'integrations'],
+      enabled: async ({ effects }) =>
+        !!(await storeJson
+          .read((s) => s.audiobookshelfConnected)
+          .const(effects)),
+    }).withInit(async (effects) => {
+      await sdk.action.createTask(
+        effects,
+        'audiobookshelf',
+        serviceIntegrations,
+        'critical',
+        {
+          input: {
+            kind: 'partial',
+            accept: [{ integrationsEnabled: true }],
+            set: { integrationsEnabled: true },
+          },
+          when: { condition: 'input-not-matches', once: false },
+          reason: i18n(
+            'Enable Service Integrations so Chaptarr can request library scans with administrator access.',
+          ),
+        },
+      )
+    }),
+  )
   .addDependency(
     sdk.Dependency.optional('qbittorrent', {
       description: qbittorrentDescription,

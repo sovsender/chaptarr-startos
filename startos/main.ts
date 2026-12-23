@@ -1,3 +1,18 @@
+import {
+  reconcileAudiobookshelf,
+  reconcileProwlarr,
+  Connection,
+} from './integrations'
+import { manifest as prowlarrManifest } from 'prowlarr-startos/startos/manifest'
+import {
+  uiHostId as prowlarrHostId,
+  uiPort as prowlarrPort,
+} from 'prowlarr-startos/startos/utils'
+import { manifest as audiobookshelfManifest } from 'audiobookshelf-startos/startos/manifest'
+import {
+  publicApiKeyFile,
+  uiPort as audiobookshelfPort,
+} from 'audiobookshelf-startos/startos/utils'
 import { FileHelper } from '@start9labs/start-sdk'
 import { credentialsShape } from 'nzbget-startos/startos/fileModels/credentials'
 import { manifest as nzbgetManifest } from 'nzbget-startos/startos/manifest'
@@ -15,6 +30,7 @@ import { storeJson } from './fileModels/store.json'
 import { i18n } from './i18n'
 import { sdk } from './sdk'
 import {
+  api,
   nzbgetMountpoint,
   qbittorrentMountpoint,
   reconcile,
@@ -30,6 +46,8 @@ export const main = sdk.setupMain(async ({ effects }) => {
     .read((s) => ({
       apiKey: s.apiKey,
       adminPassword: s.adminPassword,
+      prowlarrConnected: s.prowlarrConnected,
+      audiobookshelfConnected: s.audiobookshelfConnected,
       qbittorrentConnected: s.qbittorrentConnected,
       nzbgetConnected: s.nzbgetConnected,
     }))
@@ -47,6 +65,27 @@ export const main = sdk.setupMain(async ({ effects }) => {
       LaunchBrowser: 'False',
     },
   })
+
+  const prowlarrAddress = store.prowlarrConnected
+    ? await sdk.host
+        .getBridgeAddress(effects, {
+          packageId: 'prowlarr',
+          hostId: prowlarrHostId,
+          internalPort: prowlarrPort,
+          ssl: false,
+        })
+        .const()
+    : null
+  const audiobookshelfAddress = store.audiobookshelfConnected
+    ? await sdk.host
+        .getBridgeAddress(effects, {
+          packageId: 'audiobookshelf',
+          hostId: 'ui-multi',
+          internalPort: audiobookshelfPort,
+          ssl: false,
+        })
+        .const()
+    : null
 
   const qbittorrentAddress = store.qbittorrentConnected
     ? await sdk.host
@@ -96,6 +135,23 @@ export const main = sdk.setupMain(async ({ effects }) => {
       readonly: true,
     })
 
+  if (prowlarrAddress)
+    mounts = mounts.mountDependency<typeof prowlarrManifest>({
+      dependencyId: 'prowlarr',
+      volumeId: 'public',
+      subpath: null,
+      mountpoint: '/mnt/prowlarr',
+      readonly: true,
+    })
+  if (audiobookshelfAddress)
+    mounts = mounts.mountDependency<typeof audiobookshelfManifest>({
+      dependencyId: 'audiobookshelf',
+      volumeId: 'public',
+      subpath: null,
+      mountpoint: '/mnt/audiobookshelf',
+      readonly: true,
+    })
+
   const subcontainer = sdk.SubContainer.of(
     effects,
     { imageId: 'chaptarr' },
@@ -116,6 +172,21 @@ export const main = sdk.setupMain(async ({ effects }) => {
     sharedVolumes.push({ id, name, mounted: outcome.kind === 'mounted' })
   }
 
+  const connection = async (address: string | null, path: string) => {
+    if (!address) return null
+    const apiKey = await FileHelper.string(
+      `${await subcontainer.rootfs}/mnt/${path}`,
+    )
+      .read((key) => key.trim())
+      .const(effects)
+    return apiKey ? { address, apiKey } : null
+  }
+  const prowlarr = await connection(prowlarrAddress, 'prowlarr/api-key')
+  const audiobookshelf = await connection(
+    audiobookshelfAddress,
+    `audiobookshelf/${publicApiKeyFile}`,
+  )
+
   const qbittorrentApiKey = qbittorrentAddress
     ? await FileHelper.string(
         `${await subcontainer.rootfs}${qbittorrentMountpoint}/api-key`,
@@ -135,6 +206,21 @@ export const main = sdk.setupMain(async ({ effects }) => {
         .read(({ username, password }) => ({ username, password }))
         .const(effects)
     : null
+
+  // Give each integration its own retry loop. Re-read IDs after partial failures.
+  const sync =
+    (reconcileService: typeof reconcileProwlarr, target: Connection | null) =>
+    async () => {
+      const settings = await storeJson.read().once()
+      if (!settings) throw new Error('Missing Chaptarr settings')
+      await reconcileService(
+        effects,
+        (path, method, body) => api(store.apiKey, path, method, body),
+        settings,
+        target,
+      )
+      return null
+    }
 
   return sdk.Daemons.of(effects)
     .addOneshot('chown', {
@@ -185,6 +271,16 @@ export const main = sdk.setupMain(async ({ effects }) => {
           return null
         },
       },
+      requires: ['primary'],
+    })
+    .addOneshot('sync-prowlarr', {
+      subcontainer: null,
+      exec: { fn: sync(reconcileProwlarr, prowlarr) },
+      requires: ['primary'],
+    })
+    .addOneshot('sync-audiobookshelf', {
+      subcontainer: null,
+      exec: { fn: sync(reconcileAudiobookshelf, audiobookshelf) },
       requires: ['primary'],
     })
     .addHealthCheck('shared-volumes', {
