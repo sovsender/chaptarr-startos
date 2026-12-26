@@ -9,6 +9,7 @@
 ## What you get on StartOS
 
 - The Chaptarr web interface, behind a login that is set up for you.
+- Optional Prowlarr book indexers and Audiobookshelf library updates.
 - Optional managed qBittorrent and NZBGet download clients on this server, with connection details kept up to date for you.
 - Your audiobook and eBook libraries kept on StartOS shared volumes, where other services such as Audiobookshelf or Kavita, and other devices, can read them.
 - Chaptarr's settings, history and library database in StartOS backups. The book files are backed up with the shared volume that holds them.
@@ -22,8 +23,26 @@
 5. Start Chaptarr, open the Web UI, and sign in.
 6. On the shared volume, create folders for your books, such as `audiobooks` and `ebooks`.
 7. In Chaptarr, go to **Settings → Media Management → Root Folders** and add `/mnt/volumes/<volume name>/audiobooks` as an audiobook root folder and `/mnt/volumes/<volume name>/ebooks` as an eBook root folder.
-8. Add your indexers under **Settings → Indexers**.
+8. Run **Connect Prowlarr** or add indexers manually under **Settings → Indexers**. Test the indexers before searching.
 9. Add authors or books with **Add New**.
+
+If **System → Status** reports a missing NZBGet download folder before the first download, create the `chaptarr` folder inside NZBGet’s completed downloads directory on the shared volume. Check that both services can see that same path.
+
+## Connecting Prowlarr
+
+Set up book indexers in Prowlarr first. **Connect Prowlarr** imports enabled audiobook and ebook indexers, including those with a general Books category. Chaptarr uses each indexer’s priority and the RSS and search settings from its Prowlarr sync profile. Leave Chaptarr out of Prowlarr’s **Apps** list.
+
+Restart Chaptarr after changing indexers or profiles in Prowlarr. The next sync updates the managed entries and removes ones that no longer qualify. **Disconnect Prowlarr** removes all managed entries from Chaptarr. Indexers you add manually are left alone.
+
+## Connecting Audiobookshelf
+
+1. Finish setup in Audiobookshelf. Give it access to the shared volume. Use the same folders for the Audiobookshelf library and Chaptarr roots, such as `books/audiobooks` and `books/ebooks`. Keep download folders outside the library.
+2. Run **Connect Audiobookshelf** in Chaptarr. Complete the **Service Integrations** task in Audiobookshelf if prompted. This grants Chaptarr administrator API access for library scans. Enable it only if you trust the connected services.
+3. Open **Settings → Connect → Audiobookshelf (StartOS)** in Chaptarr. Map each root folder to the corresponding Audiobookshelf library and folder. Test and save the connection.
+
+If your Audiobookshelf library points at the parent `books` folder instead, disable the **folder watcher for that library** in Audiobookshelf and restart Chaptarr. Chaptarr will request a full library scan after imports. This takes longer, but avoids sending file updates with the `audiobooks` or `ebooks` part of the path missing. Changes from other sources may need a scheduled or manual scan.
+
+You can change the notification events and mappings. **Disconnect Audiobookshelf** removes the managed connection and its mappings from Chaptarr. It leaves the library and the integration setting in Audiobookshelf alone.
 
 ## Using Chaptarr
 
@@ -35,7 +54,7 @@
 - Update Chaptarr by updating the service in StartOS. Chaptarr's own **System → Updates** page can show a newer release before the service update arrives; it cannot install it.
 - Chaptarr needs internet access to look up authors and books.
 
-Chaptarr contacts your indexers and Chaptarr's metadata server itself, so they see your server's address. If you publish Chaptarr through a tunnel to keep your home IP private, send its outbound traffic through that tunnel too. If you use a tunnel for another reason, there is nothing to change.
+Chaptarr contacts its metadata server and any manually configured indexers directly. For managed indexers, Prowlarr makes the requests. If you publish Chaptarr through a tunnel to keep your home IP private, send its outbound traffic through that tunnel too. If you use a tunnel for another reason, there is nothing to change.
 
 ## Shared volumes
 
@@ -43,5 +62,5 @@ Chaptarr contacts your indexers and Chaptarr's metadata server itself, so they s
 - **Giving, changing, renaming or removing access restarts Chaptarr**, which takes a few seconds.
 - **If a volume is offline** — an unplugged drive, a network share that is down — Chaptarr keeps running, and the **Shared Volumes** health check names what is missing.
 - **Renaming a volume moves its folder** from `/mnt/volumes/<old name>` to `/mnt/volumes/<new name>`, and Chaptarr does not follow it. Add the root folders again at the new path, point the affected authors at it (choose **No** if Chaptarr offers to move files), then remove the old root folders.
-- **Chaptarr shows a "mounted read-only" error** under **System → Status** even with read/write access. With read/write access it is a false alarm; read-only access really does prevent writes.
+- **If Chaptarr reports a read-only author path**, check the volume’s availability and grant Chaptarr read/write access before importing books.
 - **Back the volume up separately.** A backup of Chaptarr does not include the files on a shared volume; select the volume itself when you create a StartOS backup.
