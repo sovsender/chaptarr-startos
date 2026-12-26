@@ -14,7 +14,7 @@ export const manifest = setupManifest({
   sharedVolumes: true,
   images: {
     chaptarr: {
-      source: { dockerBuild: {} },
+      source: { dockerTag: 'chaptarr/chaptarr:0.9.1000' },
       arch: ['x86_64', 'aarch64'],
     },
   },

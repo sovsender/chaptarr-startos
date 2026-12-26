@@ -35,9 +35,7 @@
 
 ## Image and Container Runtime
 
-The Dockerfile uses upstream’s Docker Hub image and entrypoint. It replaces only the managed `Chaptarr.Mono` assembly and its debug symbols, built from the matching `upstream` submodule. Run `git submodule update --init` before building.
-
-StartOS mounts a shared volume over a read-only placeholder. The patch in `patches/visible-mounts.patch` uses Linux mount IDs and parent IDs from `/proc/self/mountinfo` to skip covered mounts at the same path. It reads the visible mount’s own flags, so a read-only grant still triggers Chaptarr’s author-path check. The upstream `/proc/mounts` parser remains the fallback.
+Upstream's own Docker Hub image, run unmodified through its entrypoint.
 
 | Property      | Value                                                                                                  |
 | ------------- | ------------------------------------------------------------------------------------------------------ |
@@ -219,9 +217,10 @@ The book files live on shared volumes and are backed up with them, not with this
 5. **Prowlarr sync runs at startup.** No Readarr application is registered in Prowlarr. Use **Settings → Indexers** in Chaptarr to test the feeds.
 6. **The `qBittorrent (StartOS)` and `NZBGet (StartOS)` clients' name, enabled state, host, port, SSL, username and password, and qBittorrent's API key, are reset on every start.** Other settings, including categories, remain user-owned.
 7. **SQLite only.** Chaptarr's optional PostgreSQL backend is not offered.
-8. **Audiobookshelf requires setup.** Create a library first, enable Service Integrations and configure the mappings in Chaptarr.
-9. **System → Updates announces upstream releases, pre-releases included.** The image reports branch `develop`, the only branch this Chaptarr release accepts, and its updater has nothing to install; the service is updated through StartOS.
-10. **Chaptarr is beta upstream.** Its own README says so; keep its recycling bin on.
+8. **Chaptarr can report writable shared volumes as read-only.** **System → Status** may show "Mount containing an author path is mounted read-only" because Chaptarr reads the read-only placeholder beneath the shared volume. Check the StartOS grant and verify that UID 1000 can write to the author path. A read-only grant prevents writes.
+9. **Audiobookshelf requires setup.** Create a library first, enable Service Integrations and configure the mappings in Chaptarr.
+10. **System → Updates announces upstream releases, pre-releases included.** The image reports branch `develop`, the only branch this Chaptarr release accepts, and its updater has nothing to install; the service is updated through StartOS.
+11. **Chaptarr is beta upstream.** Its own README says so; keep its recycling bin on.
 
 ---
 
@@ -229,7 +228,7 @@ The book files live on shared volumes and are backed up with them, not with this
 
 ```yaml
 package_id: 'chaptarr'
-image: 'chaptarr/chaptarr with patched Chaptarr.Mono'
+image: 'chaptarr/chaptarr'
 architectures: [x86_64, aarch64]
 subcontainers: [chaptarr-sub]
 volumes:
