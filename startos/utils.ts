@@ -20,7 +20,7 @@ export type SharedVolume = { id: string; name: string; mounted: boolean }
 
 const local = `http://127.0.0.1:${uiPort}`
 
-async function api<A>(
+export async function api<A>(
   apiKey: string,
   path: string,
   method = 'GET',
@@ -32,7 +32,7 @@ async function api<A>(
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   const text = await res.text()
-  if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${text}`)
+  if (!res.ok) throw new Error(`${method} ${path}: ${res.status}`)
   return JSON.parse(text || 'null')
 }
 

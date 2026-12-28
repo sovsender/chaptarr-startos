@@ -2,7 +2,9 @@
   "name": "chaptarr-startos",
   "dependencies": {
     "@start9labs/start-sdk": "5.0.1",
+    "audiobookshelf-startos": "github:Start9Labs/audiobookshelf-startos#next",
     "nzbget-startos": "github:Start9Labs/nzbget-startos#next",
+    "prowlarr-startos": "github:Start9Labs/prowlarr-startos#next",
     "qbittorrent-startos": "github:Start9Labs/qbittorrent-startos#next"
   },
   "overrides": {

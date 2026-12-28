@@ -44,3 +44,19 @@ export const nzbgetDescription = {
   fr_FR:
     'Optionnel. Permet à Chaptarr d’envoyer les téléchargements Usenet à NZBGet. À activer avec Connecter NZBGet.',
 }
+
+export const prowlarrDescription = {
+  en_US: 'Optional. Provides book indexers to Chaptarr.',
+  es_ES: 'Opcional. Proporciona indexadores de libros a Chaptarr.',
+  de_DE: 'Optional. Stellt Chaptarr Buchindexer bereit.',
+  pl_PL: 'Opcjonalnie. Udostępnia indeksatory książek usłudze Chaptarr.',
+  fr_FR: 'Facultatif. Fournit des indexeurs de livres à Chaptarr.',
+}
+
+export const audiobookshelfDescription = {
+  en_US: 'Optional. Receives library updates from Chaptarr.',
+  es_ES: 'Opcional. Recibe actualizaciones de la biblioteca de Chaptarr.',
+  de_DE: 'Optional. Empfängt Bibliotheksänderungen von Chaptarr.',
+  pl_PL: 'Opcjonalnie. Otrzymuje aktualizacje biblioteki od Chaptarr.',
+  fr_FR: 'Facultatif. Reçoit les mises à jour de la bibliothèque de Chaptarr.',
+}

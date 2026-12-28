@@ -39,6 +39,15 @@ const dict = {
 
   // init/tasks.ts
   'Set the admin password before signing in': 26,
+  'Connect Prowlarr': 27,
+  'Disconnect Prowlarr': 28,
+  'Sync book indexers from Prowlarr each time Chaptarr starts. Changing this restarts Chaptarr.': 29,
+  'Remove the indexers managed by StartOS from Chaptarr.': 30,
+  'Connect Audiobookshelf': 31,
+  'Disconnect Audiobookshelf': 32,
+  'Notify Audiobookshelf about library changes. Changing this restarts Chaptarr.': 33,
+  'Remove the Audiobookshelf connection managed by StartOS from Chaptarr.': 34,
+  'Enable Service Integrations so Chaptarr can request library scans with administrator access.': 35,
 } as const
 
 /**
